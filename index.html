@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2B579A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Word">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --word-blue:#2B579A;--word-blue-dark:#1E3F6F;--word-blue-light:#EAF0F9;
+    --ribbon:#F3F2F1;--ribbon-line:#E1DFDD;--hover:#E1E7F1;--active:#CBD8EC;
+    --ink:#242424;--muted:#605E5C;--canvas:#E6E6E6;--paper:#fff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--canvas);color:var(--ink);-webkit-font-smoothing:antialiased;overflow:hidden}
+  body{display:flex;flex-direction:column}
+  button{font-family:inherit;cursor:pointer}
+
+  .titlebar{display:flex;align-items:center;height:40px;background:var(--word-blue);color:#fff;padding:0 8px;gap:6px;flex-shrink:0}
+  .qat{display:flex;align-items:center;gap:2px}
+  .qat .app-icon{width:22px;height:22px;background:#fff;color:var(--word-blue);border-radius:3px;display:grid;place-items:center;font-family:Georgia,serif;font-weight:800;font-size:15px;margin-right:6px}
+  .qbtn{width:26px;height:26px;border:none;background:transparent;color:#fff;border-radius:3px;font-size:14px;display:grid;place-items:center;opacity:.92}
+  .qbtn:hover{background:rgba(255,255,255,.18)}
+  .title-center{flex:1;display:flex;justify-content:center;align-items:center;gap:8px;min-width:0}
+  .doc-name{background:transparent;border:1px solid transparent;color:#fff;text-align:center;font-size:13px;padding:4px 10px;border-radius:4px;max-width:60%;min-width:80px}
+  .doc-name:hover{background:rgba(255,255,255,.12)}
+  .doc-name:focus{outline:none;background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5)}
+  .doc-suffix{font-size:13px;opacity:.85;white-space:nowrap}
+  .title-right{display:flex;align-items:center;gap:8px}
+  .share-btn{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.5);color:#fff;height:28px;padding:0 12px;border-radius:4px;font-size:13px}
+  .share-btn:hover{background:rgba(255,255,255,.26)}
+
+  .lang-wrap{position:relative}
+  .lang-badge{width:28px;height:28px;border-radius:50%;background:#7A9BD1;color:#fff;border:1px solid rgba(255,255,255,.5);font-size:12px;font-weight:600;display:grid;place-items:center}
+  .lang-badge:hover{background:#6B8CC4}
+  .lang-menu{position:absolute;right:0;top:34px;background:#fff;color:var(--ink);border:1px solid var(--ribbon-line);border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.25);min-width:150px;padding:6px;display:none;z-index:50}
+  .lang-menu.open{display:block}
+  .lang-menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:none;padding:9px 12px;border-radius:6px;font-size:13px;color:var(--ink)}
+  .lang-menu button:hover{background:var(--word-blue-light)}
+  .lang-menu button .flag{width:20px;text-align:center}
+  .lang-menu button.sel{background:var(--word-blue-light);font-weight:600;color:var(--word-blue)}
+
+  .tabs{display:flex;align-items:flex-end;background:#fff;border-bottom:1px solid var(--ribbon-line);padding:0 4px;height:34px;flex-shrink:0;overflow-x:auto}
+  .tab{border:none;background:transparent;color:var(--ink);height:32px;padding:0 12px;font-size:13px;border-bottom:2px solid transparent;white-space:nowrap}
+  .tab:hover{background:var(--word-blue-light)}
+  .tab.active{color:var(--word-blue);border-bottom-color:var(--word-blue);font-weight:600}
+  .tab.file{background:var(--word-blue);color:#fff;margin-right:4px;height:34px;font-weight:600}
+  .tab.file:hover{background:var(--word-blue-dark)}
+
+  .ribbon{display:flex;align-items:stretch;background:var(--ribbon);border-bottom:1px solid var(--ribbon-line);height:96px;padding:4px 2px 0;overflow-x:auto;flex-shrink:0}
+  .ribbon-page{display:none}
+  .ribbon-page.on{display:flex}
+  .group{display:flex;flex-direction:column;align-items:center;padding:2px 6px 0;border-right:1px solid var(--ribbon-line);min-width:max-content}
+  .group-body{flex:1;display:flex;align-items:center;gap:6px}
+  .group-label{font-size:11px;color:var(--muted);text-align:center;padding:2px 0 3px}
+  .col{display:flex;flex-direction:column;gap:2px;justify-content:center}
+  .row{display:flex;align-items:center;gap:1px}
+
+  .rbtn{border:1px solid transparent;background:transparent;border-radius:4px;min-width:24px;height:24px;padding:0 4px;font-size:13px;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1}
+  .rbtn:hover{background:var(--hover);border-color:#C7D3E6}
+  .rbtn.active{background:var(--active);border-color:#9DB4D8}
+  .rbtn.big{flex-direction:column;height:70px;min-width:52px;font-size:12px;gap:3px;padding:6px 8px}
+  .rbtn.big .ico{font-size:22px}
+  .rbtn b{font-weight:700}.rbtn i{font-style:italic}.rbtn u{text-decoration:underline}.rbtn s{text-decoration:line-through}
+  .rbtn svg{display:block}
+
+  select.rsel{height:24px;border:1px solid var(--ribbon-line);background:#fff;border-radius:3px;font-size:12px;padding:0 4px;color:var(--ink)}
+  .fontname{width:118px}.fontsize{width:48px}
+
+  .swatch-btn{position:relative;display:inline-flex;flex-direction:column;align-items:center}
+  .swatch-btn input[type=color]{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  .swatch-btn .bar{width:16px;height:3px;border-radius:2px;margin-top:1px}
+
+  .style-gallery{display:flex;gap:4px}
+  .style-chip{border:1px solid var(--ribbon-line);background:#fff;border-radius:3px;width:58px;height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:10px;color:var(--muted);overflow:hidden;padding:2px}
+  .style-chip:hover{border-color:var(--word-blue);background:var(--word-blue-light)}
+  .style-chip .prev{font-size:13px;color:var(--ink)}
+  .style-chip.h1 .prev{font-size:15px;font-weight:700}
+  .style-chip.h2 .prev{font-size:13px;font-weight:700;color:var(--word-blue)}
+  .style-chip.title .prev{font-size:16px;font-weight:300}
+
+  .ruler{height:20px;background:#fff;border-bottom:1px solid var(--ribbon-line);display:flex;justify-content:center;flex-shrink:0}
+  .ruler .track{width:794px;max-width:100%;background:repeating-linear-gradient(90deg,#fff 0 82.7px,#c9c9c9 82.7px 83.7px);border-left:84px solid #d7d7d7;border-right:84px solid #d7d7d7}
+  .ruler.hidden{display:none}
+
+  .scroll{flex:1;overflow:auto;padding:24px 16px 60px;display:flex;justify-content:center;align-items:flex-start}
+  .page-wrap{transform-origin:top center}
+  .page{background:var(--paper);width:794px;max-width:100%;min-height:1123px;padding:96px 96px;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+  .page.landscape{width:1123px;min-height:794px}
+  .editor{outline:none;font-family:"Calibri","Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.6;color:var(--ink);min-height:900px}
+  .editor:empty::before{content:"Matn kiritish uchun shu yerni bosing";color:#b7b7b7}
+  .lang-ru .editor:empty::before{content:"Щёлкните здесь, чтобы ввести текст"}
+  .lang-en .editor:empty::before{content:"Click here to start typing"}
+  .editor h1{font-size:28px;font-weight:400;margin:0 0 12px}
+  .editor h2{font-size:20px;font-weight:600;color:var(--word-blue);margin:16px 0 8px}
+  .editor h3{font-size:16px;font-weight:600;color:#3B6BB5;margin:14px 0 6px}
+  .editor p{margin:0 0 10px}
+  .editor ul,.editor ol{margin:0 0 10px 28px}
+  .editor table{border-collapse:collapse;margin:8px 0}
+  .editor td{border:1px solid #9a9a9a;padding:5px 8px;min-width:40px}
+  .editor img{max-width:100%}
+  .editor blockquote{border-left:3px solid var(--word-blue);margin:8px 0;padding:4px 14px;color:#444;font-style:italic}
+  .editor a{color:var(--word-blue)}
+
+  .statusbar{display:flex;align-items:center;height:26px;background:var(--word-blue);color:#fff;font-size:12px;padding:0 12px;gap:16px;flex-shrink:0}
+  .statusbar .sright{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .statusbar .vbtn{background:transparent;border:none;color:#fff;font-size:13px;opacity:.9}
+  .statusbar input[type=range]{width:90px;accent-color:#fff}
+
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:100}
+  .overlay.on{display:flex}
+  .dialog{background:#fff;border-radius:6px;box-shadow:0 12px 40px rgba(0,0,0,.3);width:360px;max-width:92vw;padding:18px}
+  .dialog h3{font-size:15px;margin-bottom:12px;color:var(--word-blue)}
+  .dialog label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+  .dialog input{width:100%;height:32px;border:1px solid #c7c7c7;border-radius:4px;padding:0 8px;font-size:14px}
+  .dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+  .dialog .actions button{height:32px;padding:0 16px;border-radius:4px;border:1px solid #c7c7c7;background:#fff;font-size:13px}
+  .dialog .actions .primary{background:var(--word-blue);color:#fff;border-color:var(--word-blue)}
+
+  .backstage{position:fixed;inset:0;background:#fff;display:none;flex-direction:column;z-index:200}
+  .backstage.on{display:flex}
+  .backstage .bs-top{background:var(--word-blue);color:#fff;height:44px;display:flex;align-items:center;padding:0 16px;gap:12px}
+  .backstage .bs-back{background:transparent;border:none;color:#fff;font-size:20px}
+  .bs-body{flex:1;display:flex;overflow:auto}
+  .bs-nav{width:200px;background:var(--ribbon);padding:16px 0;flex-shrink:0}
+  .bs-nav button{display:block;width:100%;text-align:left;padding:11px 22px;border:none;background:transparent;font-size:14px;color:var(--ink)}
+  .bs-nav button:hover{background:var(--hover)}
+  .bs-nav button.sel{background:var(--word-blue-light);border-left:3px solid var(--word-blue);font-weight:600}
+  .bs-pane{flex:1;padding:28px 34px}
+  .bs-pane h2{font-weight:300;font-size:24px;margin-bottom:20px}
+  .bs-card{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--ribbon-line);border-radius:6px;margin-bottom:10px;cursor:pointer;max-width:460px}
+  .bs-card:hover{background:var(--word-blue-light);border-color:var(--word-blue)}
+  .bs-card .ci{width:34px;height:34px;display:grid;place-items:center;font-size:20px;color:var(--word-blue)}
+  .bs-card .ct{font-size:14px;font-weight:600}
+  .bs-card .cs{font-size:12px;color:var(--muted)}
+
+  .toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:#323130;color:#fff;padding:10px 18px;border-radius:6px;font-size:13px;opacity:0;transition:.3s;z-index:300;pointer-events:none}
+  .toast.show{opacity:1}
+
+  @media(max-width:720px){
+    .ribbon{height:auto}
+    .group-label{display:none}
+    .rbtn.big{height:auto;flex-direction:row;min-width:auto}
+    .rbtn.big .ico{font-size:15px}
+    .ruler{display:none}
+    .page{padding:48px 34px}
+    .share-btn span{display:none}
+    .doc-name{max-width:40%}
+    .bs-nav{width:130px}.bs-pane{padding:18px}
+  }
+</style>
+</head>
+<body class="lang-uz">
+
+  <div class="titlebar">
+    <div class="qat">
+      <div class="app-icon">W</div>
+      <button class="qbtn" id="qSave" data-i18n-title="t_save">💾</button>
+      <button class="qbtn" id="qUndo" data-i18n-title="t_undo">↶</button>
+      <button class="qbtn" id="qRedo" data-i18n-title="t_redo">↷</button>
+    </div>
+    <div class="title-center">
+      <input class="doc-name" id="docName" value="Hujjat1" spellcheck="false">
+      <span class="doc-suffix">— Word</span>
+    </div>
+    <div class="title-right">
+      <button class="share-btn" id="shareBtn">📤 <span data-i18n="share">Ulashish</span></button>
+      <div class="lang-wrap">
+        <button class="lang-badge" id="langBtn">Uz</button>
+        <div class="lang-menu" id="langMenu">
+          <button data-lang="uz"><span class="flag">🇺🇿</span> O'zbekcha</button>
+          <button data-lang="ru"><span class="flag">🇷🇺</span> Русский</button>
+          <button data-lang="en"><span class="flag">🇬🇧</span> English</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab file" data-tab="file" data-i18n="tab_file">Fayl</button>
+    <button class="tab active" data-tab="home" data-i18n="tab_home">Bosh sahifa</button>
+    <button class="tab" data-tab="insert" data-i18n="tab_insert">Qo'yish</button>
+    <button class="tab" data-tab="layout" data-i18n="tab_layout">Sahifa</button>
+    <button class="tab" data-tab="view" data-i18n="tab_view">Ko'rinish</button>
+  </div>
+
+  <div class="ribbon" id="ribbon">
+    <!-- HOME -->
+    <div class="ribbon-page on" data-page="home">
+      <div class="group">
+        <div class="group-body">
+          <div class="col"><button class="rbtn" data-cmd="paste" data-i18n-title="t_paste">📋</button></div>
+          <div class="col">
+            <button class="rbtn" data-cmd="cut" data-i18n-title="t_cut">✂️ <small data-i18n="btn_cut">Kesish</small></button>
+            <button class="rbtn" data-cmd="copy" data-i18n-title="t_copy">⧉ <small data-i18n="btn_copy">Nusxa</small></button>
+          </div>
+        </div>
+        <div class="group-label" data-i18n="grp_clip">Vaqtinchalik xotira</div>
+      </div>
+
+      <div class="group">
+        <div class="group-body"><div class="col">
+          <div class="row">
+            <select class="rsel fontname" id="fontName" data-i18n-title="t_font">
+              <option value="Calibri, sans-serif">Calibri</option>
+              <option value="'Times New Roman', serif">Times New Roman</option>
+              <option value="Arial, sans-serif">Arial</option>
+              <option value="Georgia, serif">Georgia</option>
+              <option value="'Segoe UI', sans-serif">Segoe UI</option>
+              <option value="Verdana, sans-serif">Verdana</option>
+              <option value="'Courier New', monospace">Courier New</option>
+              <option value="Tahoma, sans-serif">Tahoma</option>
+            </select>
+            <select class="rsel fontsize" id="fontSize" data-i18n-title="t_size">
+              <option>1</option><option>2</option><option selected>3</option>
+              <option>4</option><option>5</option><option>6</option><option>7</option>
+            </select>
+            <button class="rbtn" data-grow="up" data-i18n-title="t_grow">A˄</button>
+            <button class="rbtn" data-grow="down" data-i18n-title="t_shrink">A˅</button>
+          </div>
+          <div class="row">
+            <button class="rbtn" data-cmd="bold" data-i18n-title="t_bold"><b>B</b></button>
+            <button class="rbtn" data-cmd="italic" data-i18n-title="t_italic"><i>I</i></button>
+            <button class="rbtn" data-cmd="underline" data-i18n-title="t_underline"><u>U</u></button>
+            <button class="rbtn" data-cmd="strikeThrough" data-i18n-title="t_strike"><s>abc</s></button>
+            <button class="rbtn" data-cmd="subscript" data-i18n-title="t_sub">x₂</button>
+            <button class="rbtn" data-cmd="superscript" data-i18n-title="t_sup">x²</button>
+            <label class="rbtn swatch-btn" data-i18n-title="t_hilite">▤<span class="bar" style="background:#FFE96B"></span><input type="color" id="hiliteColor" value="#FFE96B"></label>
+            <label class="rbtn swatch-btn" data-i18n-title="t_forecolor"><b style="color:#C00">A</b><span class="bar" style="background:#C00000"></span><input type="color" id="foreColor" value="#C00000"></label>
+            <button class="rbtn" data-cmd="removeFormat" data-i18n-title="t_clear">⌫A</button>
+          </div>
+        </div></div>
+        <div class="group-label" data-i18n="grp_font">Shrift</div>
+      </div>
+
+      <div class="group">
+        <div class="group-body"><div class="col">
+          <div class="row">
+            <button class="rbtn" data-cmd="insertUnorderedList" data-i18n-title="t_bullets">• ≡</button>
+            <button class="rbtn" data-cmd="insertOrderedList" data-i18n-title="t_numbering">1. ≡</button>
+            <button class="rbtn" data-cmd="outdent" data-i18n-title="t_outdent">⇤</button>
+            <button class="rbtn" data-cmd="indent" data-i18n-title="t_indent">⇥</button>
+          </div>
+          <div class="row">
+            <button class="rbtn" data-cmd="justifyLeft" data-i18n-title="t_alignL"><svg width="16" height="13" viewBox="0 0 16 13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><line x1="1" y1="2" x2="15" y2="2"/><line x1="1" y1="5.5" x2="9" y2="5.5"/><line x1="1" y1="9" x2="13" y2="9"/><line x1="1" y1="12.5" x2="7" y2="12.5"/></svg></button>
+            <button class="rbtn" data-cmd="justifyCenter" data-i18n-title="t_alignC"><svg width="16" height="13" viewBox="0 0 16 13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><line x1="1" y1="2" x2="15" y2="2"/><line x1="4" y1="5.5" x2="12" y2="5.5"/><line x1="2" y1="9" x2="14" y2="9"/><line x1="5" y1="12.5" x2="11" y2="12.5"/></svg></button>
+            <button class="rbtn" data-cmd="justifyRight" data-i18n-title="t_alignR"><svg width="16" height="13" viewBox="0 0 16 13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><line x1="1" y1="2" x2="15" y2="2"/><line x1="7" y1="5.5" x2="15" y2="5.5"/><line x1="3" y1="9" x2="15" y2="9"/><line x1="9" y1="12.5" x2="15" y2="12.5"/></svg></button>
+            <button class="rbtn" data-cmd="justifyFull" data-i18n-title="t_alignJ"><svg width="16" height="13" viewBox="0 0 16 13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><line x1="1" y1="2" x2="15" y2="2"/><line x1="1" y1="5.5" x2="15" y2="5.5"/><line x1="1" y1="9" x2="15" y2="9"/><line x1="1" y1="12.5" x2="15" y2="12.5"/></svg></button>
+            <select class="rsel" id="lineSpace" data-i18n-title="t_linespace">
+              <option value="1.15" selected>1.15</option><option value="1">1.0</option>
+              <option value="1.5">1.5</option><option value="2">2.0</option>
+            </select>
+          </div>
+        </div></div>
+        <div class="group-label" data-i18n="grp_para">Xatboshi</div>
+      </div>
+
+      <div class="group">
+        <div class="group-body"><div class="style-gallery">
+          <div class="style-chip" data-style="P"><span class="prev" data-i18n="style_normal">Oddiy</span><span data-i18n="style_normal">Oddiy</span></div>
+          <div class="style-chip title" data-style="H1"><span class="prev" data-i18n="style_title_p">Sarlavha</span><span data-i18n="style_title">Sarlavha</span></div>
+          <div class="style-chip h1" data-style="H2"><span class="prev" data-i18n="style_h1_p">Bo'lim 1</span><span data-i18n="style_h1">Sarlavha 1</span></div>
+          <div class="style-chip h2" data-style="H3"><span class="prev" data-i18n="style_h2_p">Bo'lim 2</span><span data-i18n="style_h2">Sarlavha 2</span></div>
+        </div></div>
+        <div class="group-label" data-i18n="grp_styles">Uslublar</div>
+      </div>
+
+      <div class="group">
+        <div class="group-body"><div class="col">
+          <button class="rbtn" id="findBtn">🔍 <span data-i18n="btn_find">Topish</span></button>
+        </div></div>
+        <div class="group-label" data-i18n="grp_edit">Tahrirlash</div>
+      </div>
+    </div>
+
+    <!-- INSERT -->
+    <div class="ribbon-page" data-page="insert">
+      <div class="group">
+        <div class="group-body"><button class="rbtn big" id="insTable"><span class="ico">▦</span><span data-i18n="btn_table">Jadval</span></button></div>
+        <div class="group-label" data-i18n="grp_tables">Jadvallar</div>
+      </div>
+      <div class="group">
+        <div class="group-body">
+          <button class="rbtn big" id="insImage"><span class="ico">🖼️</span><span data-i18n="btn_image">Rasm</span></button>
+          <button class="rbtn big" id="insHr"><span class="ico">―</span><span data-i18n="btn_line">Chiziq</span></button>
+        </div>
+        <div class="group-label" data-i18n="grp_images">Tasvirlar</div>
+      </div>
+      <div class="group">
+        <div class="group-body"><button class="rbtn big" id="insLink"><span class="ico">🔗</span><span data-i18n="btn_link">Havola</span></button></div>
+        <div class="group-label" data-i18n="grp_links">Havolalar</div>
+      </div>
+      <div class="group">
+        <div class="group-body">
+          <button class="rbtn big" id="insDate"><span class="ico">📅</span><span data-i18n="btn_date">Sana</span></button>
+          <button class="rbtn big" id="insSymbol"><span class="ico">Ω</span><span data-i18n="btn_symbol">Belgi</span></button>
+        </div>
+        <div class="group-label" data-i18n="grp_symbols">Matn / Belgilar</div>
+      </div>
+    </div>
+
+    <!-- LAYOUT -->
+    <div class="ribbon-page" data-page="layout">
+      <div class="group">
+        <div class="group-body"><button class="rbtn big" id="orientBtn"><span class="ico">📄</span><span id="orientLbl">Vertikal</span></button></div>
+        <div class="group-label" data-i18n="grp_orient">Sahifa yo'nalishi</div>
+      </div>
+      <div class="group">
+        <div class="group-body"><label class="rbtn big swatch-btn"><span class="ico">🎨</span><span data-i18n="btn_pagecolor">Sahifa rangi</span><input type="color" id="pageColor" value="#ffffff"></label></div>
+        <div class="group-label" data-i18n="grp_bg">Fon</div>
+      </div>
+    </div>
+
+    <!-- VIEW -->
+    <div class="ribbon-page" data-page="view">
+      <div class="group">
+        <div class="group-body"><button class="rbtn big active" id="rulerToggle"><span class="ico">📏</span><span data-i18n="btn_ruler">Chizg'ich</span></button></div>
+        <div class="group-label" data-i18n="grp_show">Ko'rsatish</div>
+      </div>
+      <div class="group">
+        <div class="group-body">
+          <button class="rbtn big" data-zoom="-"><span class="ico">➖</span><span data-i18n="btn_zoom_out">Kichik</span></button>
+          <button class="rbtn big" data-zoom="reset"><span class="ico">100%</span><span data-i18n="btn_zoom_reset">Asl</span></button>
+          <button class="rbtn big" data-zoom="+"><span class="ico">➕</span><span data-i18n="btn_zoom_in">Katta</span></button>
+        </div>
+        <div class="group-label" data-i18n="grp_zoom">Masshtab</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ruler" id="ruler"><div class="track"></div></div>
+
+  <div class="scroll" id="scroll">
+    <div class="page-wrap" id="pageWrap">
+      <div class="page" id="page"><div class="editor" id="editor" contenteditable="true"></div></div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span id="pageInfo">1 sahifa</span>
+    <span id="wordCount">0</span>
+    <span id="charCount">0</span>
+    <div class="sright">
+      <span id="langInfo">O'zbekcha</span>
+      <button class="vbtn" data-zoom="-">➖</button>
+      <input type="range" id="zoomSlider" min="50" max="200" value="100">
+      <span id="zoomVal">100%</span>
+      <button class="vbtn" data-zoom="+">➕</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="findOverlay"><div class="dialog">
+    <h3 data-i18n="find_title">Topish va almashtirish</h3>
+    <label data-i18n="find_find">Topish</label><input type="text" id="findInput">
+    <label data-i18n="find_replace">Almashtirish</label><input type="text" id="replaceInput">
+    <div class="actions">
+      <button id="findCancel" data-i18n="find_close">Yopish</button>
+      <button class="primary" id="replaceAll" data-i18n="find_replaceall">Hammasini almashtirish</button>
+    </div>
+  </div></div>
+
+  <div class="overlay" id="tableOverlay"><div class="dialog">
+    <h3 data-i18n="table_title">Jadval qo'yish</h3>
+    <label data-i18n="table_cols">Ustunlar</label><input type="number" id="tCols" value="3" min="1" max="12">
+    <label data-i18n="table_rows">Qatorlar</label><input type="number" id="tRows" value="3" min="1" max="30">
+    <div class="actions">
+      <button id="tableCancel" data-i18n="cancel">Bekor</button>
+      <button class="primary" id="tableOk" data-i18n="insert">Qo'yish</button>
+    </div>
+  </div></div>
+
+  <div class="backstage" id="backstage">
+    <div class="bs-top"><button class="bs-back" id="bsBack">←</button><span data-i18n="bs_title">Fayl</span></div>
+    <div class="bs-body">
+      <div class="bs-nav">
+        <button class="sel" data-i18n="bs_save">Saqlash</button>
+        <button id="bsShare" data-i18n="bs_share">Ulashish</button>
+        <button id="bsPrint" data-i18n="bs_print">Chop etish</button>
+        <button id="bsNew" data-i18n="bs_new">Yangi</button>
+      </div>
+      <div class="bs-pane">
+        <h2 data-i18n="bs_heading">Saqlash / Yuklab olish</h2>
+        <div class="bs-card" data-fmt="doc"><div class="ci">📘</div><div><div class="ct" data-i18n="card_doc_t">Word hujjati (.doc)</div><div class="cs" data-i18n="card_doc_s">Word'da ochiladigan fayl</div></div></div>
+        <div class="bs-card" data-fmt="html"><div class="ci">🌐</div><div><div class="ct" data-i18n="card_html_t">Veb-sahifa (.html)</div><div class="cs" data-i18n="card_html_s">Brauzerda ochiladi</div></div></div>
+        <div class="bs-card" data-fmt="txt"><div class="ci">📄</div><div><div class="ct" data-i18n="card_txt_t">Oddiy matn (.txt)</div><div class="cs" data-i18n="card_txt_s">Faqat matn</div></div></div>
+        <div class="bs-card" data-fmt="share"><div class="ci">📤</div><div><div class="ct" data-i18n="card_share_t">Ulashish (Telegram va b.)</div><div class="cs" data-i18n="card_share_s">Faylni qurilma orqali yuborish</div></div></div>
+        <div class="bs-card" data-fmt="print"><div class="ci">🖨️</div><div><div class="ct" data-i18n="card_print_t">Chop etish / PDF</div><div class="cs">Ctrl+P</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const $=id=>document.getElementById(id);
+  const editor=$('editor'),docName=$('docName');
+  let cur='uz';
+  function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2200);}
+
+  const T={
+    uz:{langName:"O'zbekcha",defDoc:"Hujjat1",share:"Ulashish",
+      tab_file:"Fayl",tab_home:"Bosh sahifa",tab_insert:"Qo'yish",tab_layout:"Sahifa",tab_view:"Ko'rinish",
+      grp_clip:"Vaqtinchalik xotira",grp_font:"Shrift",grp_para:"Xatboshi",grp_styles:"Uslublar",grp_edit:"Tahrirlash",
+      grp_tables:"Jadvallar",grp_images:"Tasvirlar",grp_links:"Havolalar",grp_symbols:"Matn / Belgilar",
+      grp_orient:"Sahifa yo'nalishi",grp_bg:"Fon",grp_show:"Ko'rsatish",grp_zoom:"Masshtab",
+      btn_cut:"Kesish",btn_copy:"Nusxa",btn_find:"Topish",btn_table:"Jadval",btn_image:"Rasm",btn_line:"Chiziq",
+      btn_link:"Havola",btn_date:"Sana",btn_symbol:"Belgi",btn_pagecolor:"Sahifa rangi",btn_ruler:"Chizg'ich",
+      btn_zoom_out:"Kichik",btn_zoom_reset:"Asl",btn_zoom_in:"Katta",btn_orient_v:"Vertikal",btn_orient_h:"Gorizontal",
+      style_normal:"Oddiy",style_title_p:"Sarlavha",style_title:"Sarlavha",style_h1_p:"Bo'lim 1",style_h1:"Sarlavha 1",style_h2_p:"Bo'lim 2",style_h2:"Sarlavha 2",
+      find_title:"Topish va almashtirish",find_find:"Topish",find_replace:"Almashtirish",find_close:"Yopish",find_replaceall:"Hammasini almashtirish",
+      table_title:"Jadval qo'yish",table_cols:"Ustunlar",table_rows:"Qatorlar",cancel:"Bekor",insert:"Qo'yish",
+      bs_title:"Fayl",bs_save:"Saqlash",bs_share:"Ulashish",bs_print:"Chop etish",bs_new:"Yangi",bs_heading:"Saqlash / Yuklab olish",
+      card_doc_t:"Word hujjati (.doc)",card_doc_s:"Word'da ochiladigan fayl",card_html_t:"Veb-sahifa (.html)",card_html_s:"Brauzerda ochiladi",
+      card_txt_t:"Oddiy matn (.txt)",card_txt_s:"Faqat matn",card_share_t:"Ulashish (Telegram va b.)",card_share_s:"Faylni qurilma orqali yuborish",card_print_t:"Chop etish / PDF",
+      w_page:"sahifa",w_words:"so'z",w_chars:"belgi",
+      t_save:"Saqlash",t_undo:"Bekor qilish",t_redo:"Qaytarish",t_paste:"Qo'yish",t_cut:"Kesish",t_copy:"Nusxa olish",
+      t_font:"Shrift",t_size:"O'lcham",t_grow:"Kattalashtirish",t_shrink:"Kichraytirish",t_bold:"Qalin",t_italic:"Qiya",
+      t_underline:"Tagchiziq",t_strike:"Ustidan chiziq",t_sub:"Pastki indeks",t_sup:"Yuqori indeks",t_hilite:"Belgilash rangi",
+      t_forecolor:"Shrift rangi",t_clear:"Formatni tozalash",t_bullets:"Belgili ro'yxat",t_numbering:"Raqamli ro'yxat",
+      t_outdent:"Chapga surish",t_indent:"O'ngga surish",t_alignL:"Chapga tekislash",t_alignC:"Markazga tekislash",
+      t_alignR:"O'ngga tekislash",t_alignJ:"Eniga tekislash",t_linespace:"Qatorlar oralig'i",
+      p_link:"Havola manzili:",p_symbol:"Belgi(lar)ni kiriting:",c_new:"Yangi hujjat? Joriy matn tozalanadi.",
+      m_dl:"yuklab olindi",m_repl:"Almashtirildi",m_share:"Fayl yuklab olindi — Telegramga biriktiring"},
+    ru:{langName:"Русский",defDoc:"Документ1",share:"Поделиться",
+      tab_file:"Файл",tab_home:"Главная",tab_insert:"Вставка",tab_layout:"Макет",tab_view:"Вид",
+      grp_clip:"Буфер обмена",grp_font:"Шрифт",grp_para:"Абзац",grp_styles:"Стили",grp_edit:"Редактирование",
+      grp_tables:"Таблицы",grp_images:"Иллюстрации",grp_links:"Ссылки",grp_symbols:"Текст и символы",
+      grp_orient:"Ориентация",grp_bg:"Фон",grp_show:"Показать",grp_zoom:"Масштаб",
+      btn_cut:"Вырезать",btn_copy:"Копировать",btn_find:"Найти",btn_table:"Таблица",btn_image:"Рисунок",btn_line:"Линия",
+      btn_link:"Ссылка",btn_date:"Дата",btn_symbol:"Символ",btn_pagecolor:"Цвет страницы",btn_ruler:"Линейка",
+      btn_zoom_out:"Меньше",btn_zoom_reset:"Сброс",btn_zoom_in:"Больше",btn_orient_v:"Книжная",btn_orient_h:"Альбомная",
+      style_normal:"Обычный",style_title_p:"Название",style_title:"Название",style_h1_p:"Заголовок",style_h1:"Заголовок 1",style_h2_p:"Заголовок",style_h2:"Заголовок 2",
+      find_title:"Найти и заменить",find_find:"Найти",find_replace:"Заменить",find_close:"Закрыть",find_replaceall:"Заменить все",
+      table_title:"Вставить таблицу",table_cols:"Столбцы",table_rows:"Строки",cancel:"Отмена",insert:"Вставить",
+      bs_title:"Файл",bs_save:"Сохранить",bs_share:"Поделиться",bs_print:"Печать",bs_new:"Создать",bs_heading:"Сохранить / Скачать",
+      card_doc_t:"Документ Word (.doc)",card_doc_s:"Открывается в Word",card_html_t:"Веб-страница (.html)",card_html_s:"Открывается в браузере",
+      card_txt_t:"Обычный текст (.txt)",card_txt_s:"Только текст",card_share_t:"Поделиться (Telegram и др.)",card_share_s:"Отправить файл через устройство",card_print_t:"Печать / PDF",
+      w_page:"стр.",w_words:"слов",w_chars:"символов",
+      t_save:"Сохранить",t_undo:"Отменить",t_redo:"Повторить",t_paste:"Вставить",t_cut:"Вырезать",t_copy:"Копировать",
+      t_font:"Шрифт",t_size:"Размер",t_grow:"Увеличить",t_shrink:"Уменьшить",t_bold:"Полужирный",t_italic:"Курсив",
+      t_underline:"Подчёркнутый",t_strike:"Зачёркнутый",t_sub:"Подстрочный",t_sup:"Надстрочный",t_hilite:"Цвет выделения",
+      t_forecolor:"Цвет шрифта",t_clear:"Очистить формат",t_bullets:"Маркеры",t_numbering:"Нумерация",
+      t_outdent:"Уменьшить отступ",t_indent:"Увеличить отступ",t_alignL:"По левому краю",t_alignC:"По центру",
+      t_alignR:"По правому краю",t_alignJ:"По ширине",t_linespace:"Междустрочный интервал",
+      p_link:"Адрес ссылки:",p_symbol:"Введите символ(ы):",c_new:"Создать новый документ? Текущий текст будет удалён.",
+      m_dl:"скачан",m_repl:"Заменено",m_share:"Файл скачан — прикрепите его в Telegram"},
+    en:{langName:"English",defDoc:"Document1",share:"Share",
+      tab_file:"File",tab_home:"Home",tab_insert:"Insert",tab_layout:"Layout",tab_view:"View",
+      grp_clip:"Clipboard",grp_font:"Font",grp_para:"Paragraph",grp_styles:"Styles",grp_edit:"Editing",
+      grp_tables:"Tables",grp_images:"Illustrations",grp_links:"Links",grp_symbols:"Text & Symbols",
+      grp_orient:"Orientation",grp_bg:"Background",grp_show:"Show",grp_zoom:"Zoom",
+      btn_cut:"Cut",btn_copy:"Copy",btn_find:"Find",btn_table:"Table",btn_image:"Picture",btn_line:"Line",
+      btn_link:"Link",btn_date:"Date",btn_symbol:"Symbol",btn_pagecolor:"Page Color",btn_ruler:"Ruler",
+      btn_zoom_out:"Smaller",btn_zoom_reset:"Reset",btn_zoom_in:"Larger",btn_orient_v:"Portrait",btn_orient_h:"Landscape",
+      style_normal:"Normal",style_title_p:"Title",style_title:"Title",style_h1_p:"Heading",style_h1:"Heading 1",style_h2_p:"Heading",style_h2:"Heading 2",
+      find_title:"Find and Replace",find_find:"Find",find_replace:"Replace",find_close:"Close",find_replaceall:"Replace All",
+      table_title:"Insert Table",table_cols:"Columns",table_rows:"Rows",cancel:"Cancel",insert:"Insert",
+      bs_title:"File",bs_save:"Save",bs_share:"Share",bs_print:"Print",bs_new:"New",bs_heading:"Save / Download",
+      card_doc_t:"Word Document (.doc)",card_doc_s:"Opens in Word",card_html_t:"Web Page (.html)",card_html_s:"Opens in browser",
+      card_txt_t:"Plain Text (.txt)",card_txt_s:"Text only",card_share_t:"Share (Telegram etc.)",card_share_s:"Send file via your device",card_print_t:"Print / PDF",
+      w_page:"page",w_words:"words",w_chars:"chars",
+      t_save:"Save",t_undo:"Undo",t_redo:"Redo",t_paste:"Paste",t_cut:"Cut",t_copy:"Copy",
+      t_font:"Font",t_size:"Size",t_grow:"Grow font",t_shrink:"Shrink font",t_bold:"Bold",t_italic:"Italic",
+      t_underline:"Underline",t_strike:"Strikethrough",t_sub:"Subscript",t_sup:"Superscript",t_hilite:"Highlight color",
+      t_forecolor:"Font color",t_clear:"Clear formatting",t_bullets:"Bullets",t_numbering:"Numbering",
+      t_outdent:"Decrease indent",t_indent:"Increase indent",t_alignL:"Align left",t_alignC:"Align center",
+      t_alignR:"Align right",t_alignJ:"Justify",t_linespace:"Line spacing",
+      p_link:"Link address:",p_symbol:"Enter symbol(s):",c_new:"New document? Current text will be cleared.",
+      m_dl:"downloaded",m_repl:"Replaced",m_share:"File downloaded — attach it in Telegram"}
+  };
+  const BADGE={uz:'Uz',ru:'Ru',en:'En'};
+  const DEFDOCS=['Hujjat1','Документ1','Document1'];
+
+  function updateOrient(){$('orientLbl').textContent=$('page').classList.contains('landscape')?T[cur].btn_orient_h:T[cur].btn_orient_v;}
+
+  function applyLang(l){
+    cur=l;
+    document.documentElement.lang=l;
+    document.body.className='lang-'+l;
+    document.querySelectorAll('[data-i18n]').forEach(e=>{const k=e.getAttribute('data-i18n');if(T[l][k]!=null)e.textContent=T[l][k];});
+    document.querySelectorAll('[data-i18n-title]').forEach(e=>{const k=e.getAttribute('data-i18n-title');if(T[l][k]!=null)e.title=T[l][k];});
+    $('langBtn').textContent=BADGE[l];
+    $('langInfo').textContent=T[l].langName;
+    document.querySelectorAll('#langMenu [data-lang]').forEach(b=>b.classList.toggle('sel',b.dataset.lang===l));
+    if(DEFDOCS.includes(docName.value))docName.value=T[l].defDoc;
+    updateOrient();refresh();
+  }
+
+  // language switcher
+  $('langBtn').addEventListener('click',e=>{e.stopPropagation();$('langMenu').classList.toggle('open');});
+  document.addEventListener('click',()=>$('langMenu').classList.remove('open'));
+  document.querySelectorAll('#langMenu [data-lang]').forEach(b=>b.addEventListener('click',()=>{applyLang(b.dataset.lang);$('langMenu').classList.remove('open');}));
+
+  function run(cmd,val=null){editor.focus();try{document.execCommand(cmd,false,val);}catch(e){}refresh();}
+  document.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>run(b.dataset.cmd)));
+  $('fontName').addEventListener('change',e=>run('fontName',e.target.value));
+  $('fontSize').addEventListener('change',e=>run('fontSize',e.target.value));
+  document.querySelectorAll('[data-grow]').forEach(b=>b.addEventListener('click',()=>{const cu=parseInt($('fontSize').value);const nv=b.dataset.grow==='up'?Math.min(7,cu+1):Math.max(1,cu-1);$('fontSize').value=nv;run('fontSize',nv);}));
+  $('foreColor').addEventListener('input',e=>{e.target.parentElement.querySelector('.bar').style.background=e.target.value;run('foreColor',e.target.value);});
+  $('hiliteColor').addEventListener('input',e=>{e.target.parentElement.querySelector('.bar').style.background=e.target.value;run('hiliteColor',e.target.value);});
+  $('lineSpace').addEventListener('change',e=>{editor.style.lineHeight=e.target.value;});
+  document.querySelectorAll('.style-chip').forEach(c=>c.addEventListener('click',()=>{const s=c.dataset.style;run('formatBlock',s==='P'?'P':s);}));
+
+  $('qUndo').addEventListener('click',()=>run('undo'));
+  $('qRedo').addEventListener('click',()=>run('redo'));
+  $('qSave').addEventListener('click',()=>saveAs('doc'));
+
+  document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+    if(t.dataset.tab==='file'){$('backstage').classList.add('on');return;}
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.querySelectorAll('.ribbon-page').forEach(p=>p.classList.toggle('on',p.dataset.page===t.dataset.tab));
+  }));
+
+  $('insLink').addEventListener('click',()=>{const u=prompt(T[cur].p_link,'https://');if(u)run('createLink',u);});
+  $('insHr').addEventListener('click',()=>run('insertHorizontalRule'));
+  $('insDate').addEventListener('click',()=>run('insertText',new Date().toLocaleDateString(cur==='ru'?'ru-RU':cur==='en'?'en-US':'uz-UZ')));
+  $('insSymbol').addEventListener('click',()=>{const s=prompt(T[cur].p_symbol,'© ® ™ € § ± × ÷ →');if(s)run('insertText',s);});
+  $('insImage').addEventListener('click',()=>{const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>run('insertImage',r.result);r.readAsDataURL(f);};inp.click();});
+  $('insTable').addEventListener('click',()=>$('tableOverlay').classList.add('on'));
+  $('tableCancel').addEventListener('click',()=>$('tableOverlay').classList.remove('on'));
+  $('tableOk').addEventListener('click',()=>{const c=+$('tCols').value,r=+$('tRows').value;let h='<table>';for(let i=0;i<r;i++){h+='<tr>';for(let j=0;j<c;j++)h+='<td>&nbsp;</td>';h+='</tr>';}h+='</table><p><br></p>';run('insertHTML',h);$('tableOverlay').classList.remove('on');});
+
+  $('orientBtn').addEventListener('click',()=>{$('page').classList.toggle('landscape');updateOrient();});
+  $('pageColor').addEventListener('input',e=>$('page').style.background=e.target.value);
+  $('rulerToggle').addEventListener('click',()=>{$('ruler').classList.toggle('hidden');$('rulerToggle').classList.toggle('active');});
+
+  let zoom=100;
+  function applyZoom(z){zoom=Math.max(50,Math.min(200,z));$('pageWrap').style.transform='scale('+zoom/100+')';$('zoomSlider').value=zoom;$('zoomVal').textContent=zoom+'%';}
+  document.querySelectorAll('[data-zoom]').forEach(b=>b.addEventListener('click',()=>{const d=b.dataset.zoom;applyZoom(d==='+'?zoom+10:d==='-'?zoom-10:100);}));
+  $('zoomSlider').addEventListener('input',e=>applyZoom(+e.target.value));
+
+  $('findBtn').addEventListener('click',()=>$('findOverlay').classList.add('on'));
+  $('findCancel').addEventListener('click',()=>$('findOverlay').classList.remove('on'));
+  $('replaceAll').addEventListener('click',()=>{const f=$('findInput').value,rep=$('replaceInput').value;if(!f)return;editor.innerHTML=editor.innerHTML.split(f).join(rep);$('findOverlay').classList.remove('on');refresh();toast(T[cur].m_repl);});
+
+  function refresh(){
+    ['bold','italic','underline','strikeThrough','insertUnorderedList','insertOrderedList','justifyLeft','justifyCenter','justifyRight','justifyFull'].forEach(cmd=>{const b=document.querySelector('[data-cmd="'+cmd+'"]');if(!b)return;try{b.classList.toggle('active',document.queryCommandState(cmd));}catch(e){}});
+    const txt=editor.innerText.replace(/\u00a0/g,' ').trim();
+    const words=txt?txt.split(/\s+/).length:0;
+    $('wordCount').textContent=words+' '+T[cur].w_words;
+    $('charCount').textContent=editor.innerText.length+' '+T[cur].w_chars;
+    const pages=Math.max(1,Math.ceil(editor.scrollHeight/1000));
+    $('pageInfo').textContent='1 / '+pages+' '+T[cur].w_page;
+  }
+  editor.addEventListener('input',refresh);
+  editor.addEventListener('keyup',refresh);
+  editor.addEventListener('mouseup',refresh);
+
+  $('bsBack').addEventListener('click',()=>$('backstage').classList.remove('on'));
+  document.querySelectorAll('.bs-card').forEach(c=>c.addEventListener('click',()=>{const f=c.dataset.fmt;$('backstage').classList.remove('on');if(f==='print')window.print();else if(f==='share')shareDoc();else saveAs(f);}));
+  $('bsPrint').addEventListener('click',()=>window.print());
+  $('bsShare').addEventListener('click',()=>{$('backstage').classList.remove('on');shareDoc();});
+  $('bsNew').addEventListener('click',()=>{if(confirm(T[cur].c_new)){editor.innerHTML='';docName.value=T[cur].defDoc;$('backstage').classList.remove('on');refresh();}});
+
+  function safeName(){return (docName.value||'doc').trim().replace(/[\\/:*?"<>|]+/g,'_');}
+  function buildDoc(){return `<!DOCTYPE html><html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>${docName.value}</title></head><body style="font-family:Calibri,sans-serif;font-size:15px;line-height:1.6">${editor.innerHTML}</body></html>`;}
+  function fileFor(fmt){
+    if(fmt==='doc')return {blob:new Blob([buildDoc()],{type:'application/msword'}),name:safeName()+'.doc'};
+    if(fmt==='html')return {blob:new Blob([`<!DOCTYPE html><html lang="${cur}"><head><meta charset="utf-8"><title>${docName.value}</title></head><body style="max-width:780px;margin:40px auto;font-family:Calibri,sans-serif;line-height:1.6;padding:0 20px">${editor.innerHTML}</body></html>`],{type:'text/html'}),name:safeName()+'.html'};
+    return {blob:new Blob([editor.innerText],{type:'text/plain'}),name:safeName()+'.txt'};
+  }
+  function saveAs(fmt){const {blob,name}=fileFor(fmt);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);toast(name+' '+T[cur].m_dl);}
+
+  async function shareDoc(){
+    const {blob,name}=fileFor('doc');
+    const file=new File([blob],name,{type:'application/msword'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:docName.value,text:docName.value});return;}
+      catch(e){if(e.name==='AbortError')return;}
+    }
+    const text=editor.innerText.slice(0,3500);
+    if(text.trim())window.open('https://t.me/share/url?url='+encodeURIComponent(' ')+'&text='+encodeURIComponent(text),'_blank');
+    saveAs('doc');toast(T[cur].m_share);
+  }
+  $('shareBtn').addEventListener('click',shareDoc);
+
+  document.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveAs('doc');}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();$('findOverlay').classList.add('on');}
+  });
+
+  if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+
+  applyLang('uz');
+  editor.focus();
+</script>
+</body>
+</html>
