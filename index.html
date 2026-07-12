@@ -399,6 +399,7 @@
   const $=id=>document.getElementById(id);
   const editor=$('editor'),docName=$('docName');
   let cur='uz';
+  let dirty=false;
   function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2200);}
 
   const T={
@@ -547,7 +548,7 @@
     const pages=Math.max(1,Math.ceil(editor.scrollHeight/1000));
     $('pageInfo').textContent='1 / '+pages+' '+T[cur].w_page;
   }
-  editor.addEventListener('input',refresh);
+  editor.addEventListener('input',()=>{dirty=true;refresh();});
   editor.addEventListener('keyup',refresh);
   editor.addEventListener('mouseup',refresh);
 
@@ -555,7 +556,7 @@
   document.querySelectorAll('.bs-card').forEach(c=>c.addEventListener('click',()=>{const f=c.dataset.fmt;$('backstage').classList.remove('on');if(f==='print')window.print();else if(f==='share')shareDoc();else saveAs(f);}));
   $('bsPrint').addEventListener('click',()=>window.print());
   $('bsShare').addEventListener('click',()=>{$('backstage').classList.remove('on');shareDoc();});
-  $('bsNew').addEventListener('click',()=>{if(confirm(T[cur].c_new)){editor.innerHTML='';docName.value=T[cur].defDoc;$('backstage').classList.remove('on');refresh();}});
+  $('bsNew').addEventListener('click',()=>{if(confirm(T[cur].c_new)){editor.innerHTML='';docName.value=T[cur].defDoc;$('backstage').classList.remove('on');dirty=false;refresh();}});
 
   function safeName(){return (docName.value||'doc').trim().replace(/[\\/:*?"<>|]+/g,'_');}
   function buildDoc(){return `<!DOCTYPE html><html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>${docName.value}</title></head><body style="font-family:Calibri,sans-serif;font-size:15px;line-height:1.6">${editor.innerHTML}</body></html>`;}
@@ -564,7 +565,7 @@
     if(fmt==='html')return {blob:new Blob([`<!DOCTYPE html><html lang="${cur}"><head><meta charset="utf-8"><title>${docName.value}</title></head><body style="max-width:780px;margin:40px auto;font-family:Calibri,sans-serif;line-height:1.6;padding:0 20px">${editor.innerHTML}</body></html>`],{type:'text/html'}),name:safeName()+'.html'};
     return {blob:new Blob([editor.innerText],{type:'text/plain'}),name:safeName()+'.txt'};
   }
-  function saveAs(fmt){const {blob,name}=fileFor(fmt);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);toast(name+' '+T[cur].m_dl);}
+  function saveAs(fmt){const {blob,name}=fileFor(fmt);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);dirty=false;toast(name+' '+T[cur].m_dl);}
 
   async function shareDoc(){
     const {blob,name}=fileFor('doc');
@@ -583,6 +584,8 @@
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveAs('doc');}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();$('findOverlay').classList.add('on');}
   });
+
+  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 
   if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
